@@ -1,0 +1,137 @@
+version: '3.8'
+
+services:
+  # Frontend - React Vite Application
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - VITE_KARAN_API_URL=http://karan:8000
+        - VITE_API_BASE_URL=http://backend:5000/api
+    container_name: trading-dashboard-frontend
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_KARAN_API_URL: http://karan:8000
+      VITE_API_BASE_URL: http://backend:5000/api
+      VITE_KARAN_ENABLED: 'true'
+      VITE_ENV: production
+    depends_on:
+      - backend
+    networks:
+      - trading-network
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:5173']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Node Backend - Express API Server
+  backend:
+    build:
+      context: ./trading-dashboard/backend
+      dockerfile: Dockerfile
+    container_name: trading-dashboard-backend
+    ports:
+      - "5000:5000"
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      DATABASE_URL: mongodb://mongo:27017/trading_dashboard
+      KARAN_API_URL: http://karan:8000
+      JWT_SECRET: ${JWT_SECRET:-trading_dashboard_secret_key_2024}
+      CORS_ORIGIN: http://frontend:5173,http://localhost:5173
+    depends_on:
+      - mongo
+      - karan
+    networks:
+      - trading-network
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:5000/api/auth/verify']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    volumes:
+      - ./trading-dashboard/backend:/app
+      - /app/node_modules
+
+  # Karan ML Backend - Python FastAPI Server
+  karan:
+    build:
+      context: ../Karan  # Adjust this path to point to your Karan repository
+      dockerfile: Dockerfile
+    container_name: trading-dashboard-karan
+    ports:
+      - "8000:8000"
+    environment:
+      PYTHONUNBUFFERED: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      KARAN_ENV: production
+    networks:
+      - trading-network
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:8000/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    volumes:
+      - ../Karan:/app  # Volume mount for development
+    command: python -m uvicorn app:app --host 0.0.0.0 --port 8000
+    # Note: Remove the volume mount and use just the image for production
+
+  # MongoDB - Database
+  mongo:
+    image: mongo:7.0
+    container_name: trading-dashboard-mongo
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: trading_dashboard_mongo_2024
+      MONGO_INITDB_DATABASE: trading_dashboard
+    networks:
+      - trading-network
+    volumes:
+      - mongo_data:/data/db
+      - mongo_config:/data/configdb
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  # Redis - Caching (Optional, for future caching layer)
+  redis:
+    image: redis:7-alpine
+    container_name: trading-dashboard-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - trading-network
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    # Uncomment below to enable persistence
+    # command: redis-server --appendonly yes
+
+networks:
+  trading-network:
+    driver: bridge
+
+volumes:
+  mongo_data:
+    driver: local
+  mongo_config:
+    driver: local
+  redis_data:
+    driver: local
