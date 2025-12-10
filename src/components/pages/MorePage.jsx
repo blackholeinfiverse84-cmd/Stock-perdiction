@@ -13,8 +13,8 @@ const ComponentLoader = () => (
 )
 import './MorePage.css'
 
-const LangGraphReport = lazy(() => import('../LangGraphReport'))
-const MarketEvents = lazy(() => import('../MarketEvents'))
+const LangGraphReport = lazy(() => import('../layout/LangGraphReport'))
+const MarketEvents = lazy(() => import('../analytics/MarketEvents'))
 
 const MorePage = ({ riskContext }) => {
   const navigate = useNavigate()

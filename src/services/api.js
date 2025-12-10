@@ -1,8 +1,10 @@
 import axios from 'axios'
+import { getPredictions as karanGetPredictions, checkKaranHealth } from './karanClient'
 
 // API Configuration
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
-const AUTH_API_BASE_URL = import.meta.env.VITE_AUTH_API_BASE_URL || 'http://localhost:5000/api'
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+const AUTH_API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+const KARAN_ENABLED = import.meta.env.VITE_KARAN_ENABLED !== 'false' // Default: enabled
 
 // Create axios instance for trading APIs
 const apiClient = axios.create({
@@ -108,14 +110,47 @@ export const confirmDecision = async (decisionData) => {
 }
 
 /**
- * Get predictions for assets via MCP-style endpoint
- * @param {Object} params - Prediction parameters (symbol, risk params, etc.)
- * @returns {Promise} Prediction array with symbol, predicted_price, score, action, confidence, risk
+ * Get predictions for assets via Karan ML backend (or fallback to Node backend)
+ * @param {Object} params - Prediction parameters
+ * @param {string|string[]} params.symbols - Stock symbol(s) to predict
+ * @param {string} params.horizon - Prediction horizon: 'intraday', 'short', 'long' (default: 'intraday')
+ * @param {string} params.riskProfile - Risk profile: 'conservative', 'moderate', 'aggressive' (default: 'moderate')
+ * @returns {Promise} Prediction array with symbol, action, confidence, expectedReturn, reason, etc.
  */
 export const predict = async (params = {}) => {
+  const { symbols = 'AAPL', horizon = 'intraday', riskProfile = 'moderate' } = params
+
+  // Try Karan ML backend first if enabled
+  if (KARAN_ENABLED) {
+    try {
+      const karanHealth = await checkKaranHealth()
+      if (karanHealth.success) {
+        console.log('[API] Using Karan ML predictions')
+        const karanResult = await karanGetPredictions(symbols, horizon, riskProfile)
+        if (karanResult.success) {
+          return {
+            success: true,
+            data: karanResult.data,
+            source: 'karan-ml',
+            timestamp: new Date().toISOString(),
+          }
+        }
+      }
+    } catch (karanError) {
+      console.warn('[API] Karan ML backend unavailable, falling back to Node backend:', karanError.message)
+    }
+  }
+
+  // Fallback to Node backend
   try {
+    console.log('[API] Using Node backend predictions (fallback)')
     const response = await apiClient.post('/tools/predict', params)
-    return response.data
+    return {
+      success: true,
+      data: response.data,
+      source: 'node-backend',
+      timestamp: new Date().toISOString(),
+    }
   } catch (error) {
     console.error('Error getting predictions:', error)
     throw error
@@ -166,6 +201,30 @@ export const getSentimentSummary = async () => {
   } catch (error) {
     console.error('Error fetching sentiment summary:', error)
     throw error
+  }
+}
+
+/**
+ * Check Karan ML backend availability
+ * @returns {Promise<{available: boolean, version: string, models: Array}>}
+ */
+export const checkKaranStatus = async () => {
+  try {
+    const result = await checkKaranHealth()
+    return {
+      available: result.success,
+      version: result.version || 'unknown',
+      models: result.models || [],
+      source: 'karan-ml',
+    }
+  } catch (error) {
+    return {
+      available: false,
+      version: 'unavailable',
+      models: [],
+      source: 'karan-ml',
+      error: error.message,
+    }
   }
 }
 

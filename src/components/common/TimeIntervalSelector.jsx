@@ -214,7 +214,7 @@ const TimeIntervalSelector = ({ value, onChange, className = '' }) => {
                     const isActive = Math.abs(optionMinutes - value) < 0.01
                     return (
                       <button
-                        key={`${category}-${index}`}
+                        key={`${category}-${option.value}-${option.unit}`}
                         type="button"
                         className={`interval-option ${isActive ? 'active' : ''}`}
                         onClick={() => handleSelect(option)}

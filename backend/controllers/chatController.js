@@ -63,10 +63,11 @@ exports.sendChatQuery = async (req, res) => {
     })
   } catch (error) {
     console.error('Error processing chat query:', error)
+    const errorMessage = error instanceof Error ? error.message : String(error)
     return res.status(500).json({
       success: false,
       message: 'Failed to process chat query',
-      error: error.message,
+      error: errorMessage,
     })
   }
 }

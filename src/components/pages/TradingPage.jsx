@@ -1,8 +1,6 @@
 import React, { Suspense, lazy } from 'react'
-import LiveFeed from '../LiveFeed'
-import ActionPanel from '../ActionPanel'
-import InputPanel from '../InputPanel'
-import InsightsPanel from '../InsightsPanel'
+import { LiveFeed, ActionPanel, InputPanel } from '../trading'
+import { InsightsPanel } from '../layout'
 import { SkeletonCard } from '../common/Skeleton'
 
 const ComponentLoader = () => (
@@ -12,7 +10,7 @@ const ComponentLoader = () => (
 )
 import './TradingPage.css'
 
-const FeedbackInsights = lazy(() => import('../FeedbackInsights'))
+const FeedbackInsights = lazy(() => import('../analytics/FeedbackInsights'))
 
 const TradingPage = ({ dashboardSignals, activeTool, decisionData, riskContext, onInputSubmit, onDecisionUpdate }) => {
   return (

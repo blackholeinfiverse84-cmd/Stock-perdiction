@@ -14,9 +14,17 @@ const Register = () => {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const { register } = useAuth()
+  const { register, isAuthenticated } = useAuth()
   const { addToast } = useToast()
   const navigate = useNavigate()
+
+  // Auto-redirect when authenticated
+  React.useEffect(() => {
+    if (isAuthenticated) {
+      console.log('Register component: User authenticated, navigating to dashboard')
+      navigate('/dashboard')
+    }
+  }, [isAuthenticated, navigate])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -51,7 +59,8 @@ const Register = () => {
         message: 'Welcome aboard! You are now logged in.',
         variant: 'success',
       })
-      navigate('/dashboard')
+      // Don't navigate here - let useEffect handle it when isAuthenticated becomes true
+      console.log('Registration successful, waiting for auth state update...')
     } else {
       const message = result.message || 'Registration failed. Please try again.'
       setError(message)

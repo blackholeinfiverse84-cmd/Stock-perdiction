@@ -63,10 +63,11 @@ exports.getSentiment = async (req, res) => {
     return res.status(200).json(response)
   } catch (error) {
     console.error('Error fetching sentiment:', error)
+    const errorMessage = error instanceof Error ? error.message : String(error)
     return res.status(500).json({
       success: false,
       message: 'Failed to fetch sentiment',
-      error: error.message,
+      error: errorMessage,
     })
   }
 }

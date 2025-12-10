@@ -86,11 +86,12 @@ exports.predict = async (req, res) => {
       timestamp: new Date().toISOString(),
     })
   } catch (error) {
-    console.error('Error getting predictions:', error)
+    console.error('Error during predict call:', error)
+    const errorMessage = error instanceof Error ? error.message : String(error)
     return res.status(500).json({
       success: false,
       message: 'Failed to get predictions',
-      error: error.message,
+      error: errorMessage,
     })
   }
 }
@@ -157,10 +158,11 @@ exports.scanAll = async (req, res) => {
     })
   } catch (error) {
     console.error('Error scanning assets:', error)
+    const errorMessage = error instanceof Error ? error.message : String(error)
     return res.status(500).json({
       success: false,
       message: 'Failed to scan assets',
-      error: error.message,
+      error: errorMessage,
     })
   }
 }

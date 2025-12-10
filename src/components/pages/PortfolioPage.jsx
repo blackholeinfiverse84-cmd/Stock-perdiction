@@ -1,7 +1,7 @@
 import React from 'react'
-import AssetAllocation from '../AssetAllocation'
-import PortfolioOverview from '../PortfolioOverview'
-import RecentDecisions from '../RecentDecisions'
+import { AssetAllocation } from '../trading'
+import { PortfolioOverview } from '../portfolio'
+import { RecentDecisions } from '../analytics'
 import './PortfolioPage.css'
 
 const PortfolioPage = ({ dashboardSignals, decisionData }) => {

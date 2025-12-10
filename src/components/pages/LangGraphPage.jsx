@@ -1,5 +1,5 @@
 import React from 'react'
-import LangGraphReport from '../LangGraphReport'
+import LangGraphReport from '../layout/LangGraphReport'
 import Card from '../common/Card'
 import Button from '../common/Button'
 import { LangGraphClient } from '../../services/langGraphClient'

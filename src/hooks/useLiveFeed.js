@@ -81,8 +81,11 @@ export const useLiveFeed = (symbol = null, interval = 5) => {
     connectWebSocket()
 
     // Poll every 30 seconds for real-time updates (adjust as needed)
-    const interval = setInterval(() => {
-      fetchPolling()
+    const pollInterval = setInterval(() => {
+      // Only fetch if we have a symbol
+      if (symbolRef.current) {
+        fetchPolling()
+      }
     }, 30000)
     
     // Initial fetch
@@ -91,7 +94,7 @@ export const useLiveFeed = (symbol = null, interval = 5) => {
     }
 
     return () => {
-      clearInterval(interval)
+      clearInterval(pollInterval)
       if (wsRef.current) {
         wsRef.current.close()
       }
@@ -99,7 +102,7 @@ export const useLiveFeed = (symbol = null, interval = 5) => {
         clearTimeout(reconnectTimeout.current)
       }
     }
-  }, [])
+  }, [symbol]) // Only depend on symbol changes to prevent infinite loops
 
   return {
     feed: data,
@@ -107,4 +110,3 @@ export const useLiveFeed = (symbol = null, interval = 5) => {
     source,
   }
 }
-

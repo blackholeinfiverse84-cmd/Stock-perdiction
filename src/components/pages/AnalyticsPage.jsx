@@ -8,9 +8,9 @@ const ComponentLoader = () => (
 )
 import './AnalyticsPage.css'
 
-const Scorecards = lazy(() => import('../Scorecards'))
-const FeedbackInsights = lazy(() => import('../FeedbackInsights'))
-const MultiAssetBoard = lazy(() => import('../MultiAssetBoard'))
+const Scorecards = lazy(() => import('../trading/Scorecards'))
+const FeedbackInsights = lazy(() => import('../analytics/FeedbackInsights'))
+const MultiAssetBoard = lazy(() => import('../trading/MultiAssetBoard'))
 
 const AnalyticsPage = ({ riskContext }) => {
   return (

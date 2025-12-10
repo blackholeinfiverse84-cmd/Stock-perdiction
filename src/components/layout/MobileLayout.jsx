@@ -19,3 +19,9 @@ const MobileLayout = ({ children }) => {
 
 export default MobileLayout
 
+
+
+
+
+
+

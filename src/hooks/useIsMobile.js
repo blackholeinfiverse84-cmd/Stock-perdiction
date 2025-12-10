@@ -13,15 +13,8 @@ export const useIsMobile = () => {
   })
 
   useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    }
-
     // Use matchMedia for better performance
     const mediaQuery = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
-    
-    // Set initial value
-    setIsMobile(mediaQuery.matches)
 
     // Listen for changes
     const handleChange = (e) => {
@@ -34,7 +27,6 @@ export const useIsMobile = () => {
     } else {
       // Fallback for older browsers
       mediaQuery.addListener(handleChange)
-      window.addEventListener('resize', handleResize)
     }
 
     return () => {
@@ -42,11 +34,16 @@ export const useIsMobile = () => {
         mediaQuery.removeEventListener('change', handleChange)
       } else {
         mediaQuery.removeListener(handleChange)
-        window.removeEventListener('resize', handleResize)
       }
     }
   }, [])
 
   return isMobile
 }
+
+
+
+
+
+
 

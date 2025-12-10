@@ -32,11 +32,17 @@ export const AuthProvider = ({ children }) => {
 
   // Initialize Supabase session on mount and subscribe to auth changes
   useEffect(() => {
+    let subscribed = true
+
     const initAuth = async () => {
-      setLoading(true)
       try {
         const { data, error } = await supabase.auth.getSession()
+        if (!subscribed) return
+
+        console.log('Initial auth check - data:', data?.session ? 'has session' : 'no session', 'error:', error?.message)
+
         if (error) {
+          console.warn('Session fetch error:', error)
           setUser(DEFAULT_USER)
           setIsAuthenticated(false)
         } else if (data?.session?.user) {
@@ -47,49 +53,68 @@ export const AuthProvider = ({ children }) => {
             username,
             email: supaUser.email,
           }
+          console.log('User session restored:', userData)
           setUser(userData)
           setIsAuthenticated(true)
           localStorage.setItem(STORAGE_KEY, JSON.stringify(userData))
         } else {
+          console.log('No active session')
+          setUser(DEFAULT_USER)
+          setIsAuthenticated(false)
+        }
+      } catch (error) {
+        console.error('Auth init error:', error)
+        if (subscribed) {
           setUser(DEFAULT_USER)
           setIsAuthenticated(false)
         }
       } finally {
-        setLoading(false)
-      }
-
-      const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-        if (session?.user) {
-          const supaUser = session.user
-          const username = supaUser.user_metadata?.username || supaUser.email?.split('@')[0] || 'Trader'
-          const userData = {
-            id: supaUser.id,
-            username,
-            email: supaUser.email,
-          }
-          setUser(userData)
-          setIsAuthenticated(true)
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(userData))
-        } else {
-          setUser(DEFAULT_USER)
-          setIsAuthenticated(false)
-          localStorage.removeItem(STORAGE_KEY)
+        if (subscribed) {
+          console.log('Auth init complete, loading = false')
+          setLoading(false)
         }
-      })
-
-      return () => {
-        listener?.subscription?.unsubscribe()
       }
     }
 
     initAuth()
+
+    // Set up auth state change listener
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!subscribed) return
+
+      console.log('Auth state change event:', _event, 'session:', session ? 'has session' : 'no session')
+
+      if (session?.user) {
+        const supaUser = session.user
+        const username = supaUser.user_metadata?.username || supaUser.email?.split('@')[0] || 'Trader'
+        const userData = {
+          id: supaUser.id,
+          username,
+          email: supaUser.email,
+        }
+        console.log('Auth listener - user logged in:', userData)
+        setUser(userData)
+        setIsAuthenticated(true)
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(userData))
+      } else {
+        console.log('Auth listener - user logged out')
+        setUser(DEFAULT_USER)
+        setIsAuthenticated(false)
+        localStorage.removeItem(STORAGE_KEY)
+      }
+    })
+
+    return () => {
+      subscribed = false
+      listener?.unsubscribe?.()
+    }
   }, [])
 
   const login = async (email, password) => {
-    setLoading(true)
     try {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) {
+        console.error('Login error:', error)
         setLoading(false)
         return { success: false, message: error.message || 'Login failed' }
       }
@@ -101,12 +126,14 @@ export const AuthProvider = ({ children }) => {
         username,
         email: supaUser.email,
       }
+      console.log('Login successful:', userData)
       localStorage.setItem(STORAGE_KEY, JSON.stringify(userData))
       setUser(userData)
       setIsAuthenticated(true)
       setLoading(false)
       return { success: true, message: 'Login successful' }
     } catch (error) {
+      console.error('Login exception:', error)
       setLoading(false)
       const message = error.message || 'Login failed. Please try again.'
       return { success: false, message }
@@ -114,7 +141,6 @@ export const AuthProvider = ({ children }) => {
   }
 
   const register = async (username, email, password) => {
-    setLoading(true)
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -127,6 +153,7 @@ export const AuthProvider = ({ children }) => {
       })
 
       if (error) {
+        console.error('Register error:', error)
         setLoading(false)
         return { success: false, message: error.message || 'Registration failed' }
       }
@@ -138,6 +165,7 @@ export const AuthProvider = ({ children }) => {
         username: derivedUsername,
         email: supaUser?.email || email,
       }
+      console.log('Registration successful:', userData)
       localStorage.setItem(STORAGE_KEY, JSON.stringify(userData))
       setUser(userData)
       setIsAuthenticated(Boolean(data.session))
@@ -147,6 +175,7 @@ export const AuthProvider = ({ children }) => {
         message: data.session ? 'Registration successful.' : 'Check your email to confirm your account.',
       }
     } catch (error) {
+      console.error('Register exception:', error)
       setLoading(false)
       const message = error.message || 'Registration failed. Please try again.'
       return { success: false, message }

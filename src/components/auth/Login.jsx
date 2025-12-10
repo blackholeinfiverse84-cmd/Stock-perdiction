@@ -12,9 +12,17 @@ const Login = () => {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const { login } = useAuth()
+  const { login, isAuthenticated } = useAuth()
   const { addToast } = useToast()
   const navigate = useNavigate()
+
+  // Auto-redirect when authenticated
+  React.useEffect(() => {
+    if (isAuthenticated) {
+      console.log('Login component: User authenticated, navigating to dashboard')
+      navigate('/dashboard')
+    }
+  }, [isAuthenticated, navigate])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -36,7 +44,8 @@ const Login = () => {
         message: `Welcome back, ${email || 'trader'}!`,
         variant: 'success'
       })
-      navigate('/dashboard')
+      // Don't navigate here - let useEffect handle it when isAuthenticated becomes true
+      console.log('Login successful, waiting for auth state update...')
     } else {
       const message = result.message || 'Login failed. Please try again.'
       setError(message)

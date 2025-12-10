@@ -1,8 +1,8 @@
 import React, { Suspense, lazy } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
-import PortfolioOverview from '../PortfolioOverview'
-import AssetAllocation from '../AssetAllocation'
-import RecentDecisions from '../RecentDecisions'
+import { PortfolioOverview } from '../portfolio'
+import { AssetAllocation } from '../trading'
+import { RecentDecisions } from '../analytics'
 import Card from '../common/Card'
 import { SkeletonCard } from '../common/Skeleton'
 
@@ -13,7 +13,7 @@ const ComponentLoader = () => (
 )
 import './HomePage.css'
 
-const Scorecards = lazy(() => import('../Scorecards'))
+const Scorecards = lazy(() => import('../trading/Scorecards'))
 
 const HomePage = ({ dashboardSignals, riskContext, decisionData }) => {
   const { user } = useAuth()
