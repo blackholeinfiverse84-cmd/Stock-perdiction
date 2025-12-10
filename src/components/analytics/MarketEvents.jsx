@@ -7,13 +7,16 @@ const MarketEvents = ({ events = [] }) => {
   const lastCountRef = useRef(eventList.length)
 
   useEffect(() => {
-    if (events?.length) {
+    // Only update if events actually changed (by reference or content)
+    const newLength = events?.length || 0
+    if (newLength > 0) {
       setEventList(events)
-      lastCountRef.current = events.length
-    } else {
+      lastCountRef.current = newLength
+    } else if (eventList.length > 0) {
+      // Only clear if there were previously events
       setEventList([])
     }
-  }, [events])
+  }, [events?.length])
 
   return (
     <Card
